@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Interfaz completa con nivel de actividad</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+  :root{
+    --gap: 20px;
+    --container-w: 66.6vw;
+    --container-h: 66.6vh;
+    --tile-gap: 10px;
+    --tile-size: 44px;
+    --header-height: 72px;
+    --container-padding: 18px;
+    --dec-min: 6px;
+    --circle-size: 160px;
+    --total-green: #2e8b3a;
+    --input-bg: rgba(11,107,47,0.06);
+  }
+
+  html,body{ height:100%; margin:0; background:#fff; font-family:system-ui,Segoe UI,Roboto,Arial; color:#083a1f; }
+
+  /* Fondo decorativo (opcional) */
+  .ray, .ray2, .ray3{ position:absolute; width:200%; height:200%; pointer-events:none; z-index:0; }
+  .ray{ background: linear-gradient(60deg, rgba(0,255,100,0.04) 0%, rgba(0,255,100,0) 70%); transform:rotate(20deg); }
+  .ray2{ background: linear-gradient(-45deg, rgba(0,200,80,0.03) 0%, rgba(0,200,80,0) 70%); transform:rotate(-10deg); }
+  .ray3{ background: linear-gradient(120deg, rgba(0,255,150,0.02) 0%, rgba(0,255,150,0) 70%); transform:rotate(40deg); }
+
+  /* Cuadrado de Arriba (topPanel) */
+  .rectangulo-superior-izq{
+    position:absolute;
+    top: var(--gap);
+    left: var(--gap);
+    width: var(--container-w);
+    bottom: calc(var(--container-h) + (var(--gap) * 2));
+    background:#b6e6b8;
+    border-radius:14px;
+    box-shadow:0 6px 15px rgba(0,0,0,0.08);
+    z-index:2;
+    box-sizing:border-box;
+    padding:12px;
+    overflow:hidden;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  /* Estilos para los botones de intensidad (Cuadrado de Arriba) */
+  .intensity-wrap{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    max-width:720px;
+    padding:4px;
+    box-sizing:border-box;
+  }
+  .intensity-btn{
+    flex:1 1 auto;
+    min-width:72px;
+    padding:10px 12px;
+    border-radius:10px;
+    border:2px solid rgba(0,0,0,0.06);
+    background: rgba(255,255,255,0.95);
+    color:#0b6b2f;
+    font-weight:700;
+    cursor:pointer;
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+    text-align:center;
+    user-select:none;
+  }
+  .intensity-btn:hover{ transform: translateY(-3px); box-shadow: 0 8px 18px rgba(0,0,0,0.08); }
+  .intensity-btn[aria-checked="true"]{
+    background: linear-gradient(180deg,#7fcf86,#5fbf6f);
+    color: #fff;
+    border-color: rgba(0,0,0,0.08);
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 10px 24px rgba(0,0,0,0.14);
+  }
+  .intensity-btn.total-btn[aria-checked="true"]{
+    background: linear-gradient(180deg,#4aa04a,#2e8b3a);
+  }
+
+  /* Contenedor principal izquierdo (selector 5x5) */
+  .contenedor{
+    position:absolute;
+    left: var(--gap);
+    bottom: var(--gap);
+    width: var(--container-w);
+    height: var(--container-h);
+    background:#e6ffe6;
+    border-radius:18px;
+    box-shadow:0 8px 20px rgba(0,0,0,0.12);
+    padding:var(--container-padding);
+    box-sizing:border-box;
+    z-index:3;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    overflow:hidden;
+  }
+  .contenedor-header{ display:flex; align-items:center; justify-content:space-between; gap:12px; height: var(--header-height); box-sizing:border-box; }
+  .title{ font-weight:700; color:#0b6b2f; font-size:1.05rem; }
+  .hint{ font-size:0.9rem; color:#2f6b3f; opacity:0.9; }
+
+  .counter-wrap{ display:flex; align-items:center; gap:8px; }
+  .counter-input{ width:84px; padding:6px 8px; border-radius:8px; border:1px solid rgba(0,0,0,0.08); background: var(--input-bg); color:#064b2a; font-weight:700; text-align:center; }
+  .counter-btn{ padding:6px 8px; border-radius:8px; border: none; background:#0b6b2f; color:white; font-weight:700; cursor:pointer; }
+
+  .tiles-grid{ position:relative; z-index:5; display:grid; grid-template-columns: repeat(5, var(--tile-size)); grid-auto-rows: var(--tile-size); gap: var(--tile-gap); width: 100%; height: calc(100% - var(--header-height)); box-sizing:border-box; padding:6px; border-radius:10px; overflow:auto; justify-content:center; align-content:center; }
+  .tile{ width: var(--tile-size); height: var(--tile-size); background:#f1fbf1; border-radius:8px; border:2px solid rgba(0,0,0,0.04); display:flex; align-items:center; justify-content:center; color:#0b6b2f; font-weight:700; cursor:pointer; user-select:none; transition:transform .12s ease, box-shadow .12s ease, background .12s ease; box-shadow: 0 2px 6px rgba(0,0,0,0.06); box-sizing:border-box; }
+  .tile:hover{ transform:translateY(-4px); box-shadow:0 8px 18px rgba(0,0,0,0.10); }
+  .tile.selected{ background: linear-gradient(180deg,#7fcf86,#5fbf6f); color:white; border-color: rgba(0,0,0,0.08); transform:translateY(-2px) scale(1.02); box-shadow:0 10px 24px rgba(0,0,0,0.18); }
+
+  /* Rectángulo derecho (panel derecho) */
+  .rectangulo-derecha{
+    position:absolute;
+    top: var(--gap);
+    bottom: var(--gap);
+    left: calc(var(--gap) + var(--container-w) + var(--gap));
+    right: var(--gap);
+    background:#7fbf80;
+    border-radius:14px;
+    box-shadow:0 6px 15px rgba(0,0,0,0.08);
+    z-index:1;
+    box-sizing:border-box;
+    padding:12px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    color:#083a1f;
+    overflow:hidden;
+    height: calc(100vh - (var(--gap) * 2));
+  }
+
+  /* Macronutrientes (arriba del panel derecho) */
+  .right-mini-grid{
+    display:grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap:10px;
+    box-sizing:border-box;
+    flex: 0 0 auto;
+    max-height: 180px;
+    overflow:auto;
+    padding:4px;
+  }
+  .right-mini{
+    background: rgba(255,255,255,0.95);
+    border-radius:10px;
+    padding:8px 10px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    min-height:48px;
+    box-sizing:border-box;
+  }
+  .right-mini .label{ font-weight:700; color:#0b6b2f; font-size:0.85rem; line-height:1; }
+  .right-mini .value{ font-weight:800; color:#064b2a; font-size:1.05rem; line-height:1.05; }
+  .right-mini.total{ background: linear-gradient(180deg, rgba(46,139,58,0.12), rgba(255,255,255,0.95)); border-left:6px solid var(--total-green); }
+  .right-mini.total .value{ color: var(--total-green); }
+
+  /* Círculo (centro del panel derecho) */
+  .right-circle-wrap{ display:flex; align-items:center; justify-content:center; padding:6px; flex: 1 1 auto; min-height: 0; box-sizing:border-box; flex-direction:column; gap:8px; }
+  .progress-circle{ width: 100%; max-width: var(--circle-size); height: auto; aspect-ratio: 1 / 1; display:inline-block; position:relative; box-sizing:border-box; }
+  .progress-circle svg{ width:100%; height:100%; transform:rotate(-90deg); display:block; }
+  .progress-circle .center-text{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-weight:800; color:#064b2a; font-size:clamp(1rem, 3.2vw, 1.6rem); text-align:center; pointer-events:none; line-height:1; }
+
+  /* Etiqueta fija debajo de la rueda */
+  .circle-label{
+    font-weight:700;
+    color:#083a1f;
+    font-size:0.95rem;
+    text-align:center;
+    margin-top:4px;
+  }
+
+  /* Información dinámica (ej. referencia diaria) */
+  .circle-info{
+    font-size:0.85rem;
+    color:#0b6b2f;
+    opacity:0.9;
+    text-align:center;
+  }
+
+  /* Datos personales (abajo del panel derecho) */
+  .personal-grid{ display:grid; grid-template-columns: repeat(2, 1fr); gap:8px; box-sizing:border-box; flex: 0 0 auto; padding:4px; max-height: 220px; overflow:auto; }
+  .personal-item{ background: rgba(255,255,255,0.95); border-radius:8px; padding:8px 10px; box-shadow: 0 3px 8px rgba(0,0,0,0.06); display:flex; flex-direction:column; gap:6px; min-height:44px; box-sizing:border-box; }
+  .personal-item .label{ font-weight:700; color:#0b6b2f; font-size:0.85rem; line-height:1; }
+  .personal-item .value{ font-weight:800; color:#064b2a; font-size:1rem; line-height:1.05; }
+
+  .personal-input{ width:100%; padding:6px 8px; border-radius:8px; border:1px solid rgba(0,0,0,0.08); background: var(--input-bg); color:#064b2a; font-weight:700; box-sizing:border-box; }
+  .personal-select{ width:100%; padding:6px 8px; border-radius:8px; border:1px solid rgba(0,0,0,0.08); background: var(--input-bg); color:#064b2a; font-weight:700; box-sizing:border-box; }
+
+  /* Botón Generalizar */
+  .generalize-wrap{ display:flex; justify-content:center; padding-top:6px; }
+  .btn-generalize{ padding:8px 12px; border-radius:8px; border:none; background:#0b6b2f; color:white; font-weight:800; cursor:pointer; box-shadow:0 6px 14px rgba(0,0,0,0.12); }
+
+  /* Decoraciones y responsivo */
+  .decoration{ position:absolute; pointer-events:none; z-index:2; opacity:0.95; transition:opacity .18s ease, transform .18s ease; display:none; }
+  .decoration.visible{ display:block; }
+  @media (max-width:900px){
+    :root{ --tile-gap: 6px; --gap: 12px; --container-padding: 12px; --header-height: 64px; --circle-size: 120px; }
+    .tiles-grid{ gap:6px; }
+    .counter-input{ width:64px; }
+  }
+</style>
+</head>
+<body>
+  <div class="ray"></div>
+  <div class="ray2"></div>
+  <div class="ray3"></div>
+
+  <!-- Cuadrado de Arriba: intensidad -->
+  <div class="rectangulo-superior-izq" id="topPanel" role="region" aria-label="Cuadrado de Arriba">
+    <div class="intensity-wrap" role="radiogroup" aria-label="Intensidad de comida">
+      <button class="intensity-btn" data-level="snack" aria-checked="false" role="radio">Snack</button>
+      <button class="intensity-btn" data-level="ligero" aria-checked="false" role="radio">Ligero</button>
+      <button class="intensity-btn" data-level="regular" aria-checked="false" role="radio">Regular</button>
+      <button class="intensity-btn total-btn" data-level="fuerte" aria-checked="false" role="radio">Fuerte</button>
+    </div>
+  </div>
+
+  <!-- Contenedor principal izquierdo con selector 5x5 -->
+  <div class="contenedor" id="mainContainer" role="region" aria-label="Contenedor principal">
+    <div class="contenedor-header">
+      <div>
+        <div class="title">Seleccionados</div>
+        <div class="hint" style="margin-top:6px;">Haz clic en una casilla o escribe la cantidad</div>
+      </div>
+
+      <div class="counter-wrap" aria-hidden="false">
+        <label for="selectedInput" class="sr-only" style="position:absolute;left:-9999px;">Cantidad a seleccionar</label>
+        <input id="selectedInput" class="counter-input" type="number" min="0" max="25" value="0" aria-label="Cantidad a seleccionar" />
+        <button id="btnApply" class="counter-btn" title="Aplicar">Aplicar</button>
+        <button id="btnClear" class="counter-btn" title="Limpiar">Limpiar</button>
+      </div>
+    </div>
+
+    <div class="tiles-grid" id="tilesGrid" role="list" aria-label="25 opciones seleccionables"></div>
+
+    <div class="decoration dec-left" id="decLeft" aria-hidden="true"></div>
+    <div class="decoration dec-right" id="decRight" aria-hidden="true"></div>
+    <div class="decoration dec-top" id="decTop" aria-hidden="true"></div>
+    <div class="decoration dec-bottom" id="decBottom" aria-hidden="true"></div>
+  </div>
+
+  <!-- Panel derecho -->
+  <div class="rectangulo-derecha" id="rightPanel" role="region" aria-label="Panel derecho">
+    <div class="right-mini-grid" id="rightMiniGrid" aria-hidden="false">
+      <div class="right-mini" id="rmini-1"><div class="label">Proteína</div><div class="value" id="rmini1Val">0.00 g</div></div>
+      <div class="right-mini" id="rmini-2"><div class="label">Carbohidratos</div><div class="value" id="rmini2Val">0.00 g</div></div>
+      <div class="right-mini" id="rmini-3"><div class="label">Grasa</div><div class="value" id="rmini3Val">0.00 g</div></div>
+      <div class="right-mini total" id="rmini-4"><div class="label">Calorías Totales</div><div class="value" id="rmini4Val">0 kcal</div></div>
+    </div>
+
+    <div class="right-circle-wrap" aria-hidden="false">
+      <div class="progress-circle" id="progressCircle" aria-hidden="false" role="img" aria-label="Porcentaje de progreso">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#7fcf86"/>
+              <stop offset="100%" stop-color="#5fbf6f"/>
+            </linearGradient>
+          </defs>
+          <circle cx="50" cy="50" r="44" stroke="rgba(0,0,0,0.06)" stroke-width="12" fill="none"></circle>
+          <circle id="progressRing" cx="50" cy="50" r="44" stroke="url(#grad)" stroke-width="12" stroke-linecap="round" fill="none" stroke-dasharray="276.46" stroke-dashoffset="276.46"></circle>
+        </svg>
+        <div class="center-text" id="circlePercent" aria-live="polite">0%</div>
+      </div>
+
+      <!-- Etiqueta fija solicitada por el usuario -->
+      <div class="circle-label" id="circleLabel">Calorías diarias</div>
+
+      <!-- Información dinámica (por ejemplo: referencia diaria calculada) -->
+      <div class="circle-info" id="circleInfo" aria-live="polite">Introduce edad, peso y altura</div>
+    </div>
+
+    <div class="personal-grid" id="personalGrid" aria-hidden="false">
+      <div class="personal-item" id="p-edad">
+        <div class="label">Edad</div>
+        <input id="inputEdad" class="personal-input" type="number" min="0" max="150" step="1" inputmode="numeric" aria-label="Edad en años" placeholder="años" />
+      </div>
+
+      <div class="personal-item" id="p-peso">
+        <div class="label">Peso</div>
+        <input id="inputPeso" class="personal-input" type="number" min="0" max="500" step="0.1" inputmode="decimal" aria-label="Peso en kilogramos" placeholder="kg" />
+      </div>
+
+      <div class="personal-item" id="p-genero">
+        <div class="label">Género</div>
+        <select id="inputGenero" class="personal-select" aria-label="Género">
+          <option value="">Seleccionar</option>
+          <option value="masculino">Masculino</option>
+          <option value="femenino">Femenino</option>
+          <option value="otro">Otro</option>
+          <option value="prefiero-no-decir">Prefiero no decir</option>
+        </select>
+      </div>
+
+      <div class="personal-item" id="p-altura">
+        <div class="label">Altura</div>
+        <input id="inputAltura" class="personal-input" type="number" min="0" max="3" step="0.01" inputmode="decimal" aria-label="Altura en metros" placeholder="m" />
+      </div>
+
+      <!-- Nueva opción: Nivel de actividad física -->
+      <div class="personal-item" id="p-actividad" style="grid-column: 1 / -1;">
+        <div class="label">Actividad física diaria</div>
+        <select id="inputActividad" class="personal-select" aria-label="Nivel de actividad física">
+          <option value="">Seleccionar nivel</option>
+          <option value="sedentario">Sedentario (poco o ningún ejercicio)</option>
+          <option value="ligera">Ligera (ejercicio ligero 1-3 días/semana)</option>
+          <option value="moderada">Moderada (ejercicio moderado 3-5 días/semana)</option>
+          <option value="activa">Activa (ejercicio intenso 6-7 días/semana)</option>
+          <option value="muy-activa">Muy activa (trabajo físico o entrenamiento diario)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Botón Generalizar -->
+    <div class="generalize-wrap">
+      <button id="btnGeneralize" class="btn-generalize" type="button" aria-label="Generalizar peso y altura">Generalizar</button>
+    </div>
+  </div>
+
+<script>
+(function(){
+  // Constantes y referencias
+  const ROWS = 5, COLS = 5;
+  const tilesGrid = document.getElementById('tilesGrid');
+  const container = document.getElementById('mainContainer');
+  const input = document.getElementById('selectedInput');
+  const btnApply = document.getElementById('btnApply');
+  const btnClear = document.getElementById('btnClear');
+
+  const rProtein = document.getElementById('rmini1Val');
+  const rCarbs = document.getElementById('rmini2Val');
+  const rFat = document.getElementById('rmini3Val');
+  const rCalories = document.getElementById('rmini4Val');
+  const progressRing = document.getElementById('progressRing');
+  const circlePercent = document.getElementById('circlePercent');
+  const circleInfo = document.getElementById('circleInfo'); // dinámico
+  const circleLabel = document.getElementById('circleLabel'); // fijo "Calorías diarias"
+
+  const inputEdad = document.getElementById('inputEdad');
+  const inputPeso = document.getElementById('inputPeso');
+  const inputGenero = document.getElementById('inputGenero');
+  const inputAltura = document.getElementById('inputAltura');
+  const inputActividad = document.getElementById('inputActividad');
+  const btnGeneralize = document.getElementById('btnGeneralize');
+
+  // Valores por casilla
+  const PER = {
+    calories: 100,
+    protein_g: 8.75,
+    carbs_g: 12.50,
+    fat_g: 1.67
+  };
+
+  // Porcentajes solicitados por intensidad (aprox)
+  const INTENSITY_PCT = {
+    snack: 8,    // 8%
+    ligero: 12,  // 12%
+    regular: 20, // 20%
+    fuerte: 30   // 30%
+  };
+
+  // Mapeo de niveles de actividad a factores (FACTOR TDEE)
+  const ACTIVITY_FACTORS = {
+    'sedentario': 1.2,
+    'ligera': 1.375,
+    'moderada': 1.55,
+    'activa': 1.725,
+    'muy-activa': 1.9
+  };
+
+  // Factor base (se multiplica por ACTIVITY_FACTORS[selected])
+  let baseActivityFactor = 1.0;
+  let selectedActivityFactor = null; // factor actual según select
+  let intensityLevel = null;
+
+  // Estado personal
+  const personal = { edad: null, peso: null, genero: '', altura: null };
+  let dailyCalories = null;
+
+  // Crear tiles 1..25
+  for (let i = 1; i <= ROWS * COLS; i++) {
+    const d = document.createElement('div');
+    d.className = 'tile';
+    d.id = 'tile-' + i;
+    d.dataset.id = String(i);
+    d.tabIndex = 0;
+    d.setAttribute('role','button');
+    d.setAttribute('aria-pressed','false');
+    d.textContent = i;
+    tilesGrid.appendChild(d);
+  }
+
+  // Selección 1..n
+  function selectUpTo(n) {
+    n = Math.max(0, Math.min(ROWS * COLS, Math.floor(n) || 0));
+    for (let i = 1; i <= ROWS * COLS; i++) {
+      const el = document.getElementById('tile-' + i);
+      if (!el) continue;
+      if (i <= n) {
+        el.classList.add('selected');
+        el.setAttribute('aria-pressed','true');
+      } else {
+        el.classList.remove('selected');
+        el.setAttribute('aria-pressed','false');
+      }
+    }
+    input.value = String(n);
+    const selectedArray = Array.from({length: n}, (_,k) => String(k+1));
+    window.dispatchEvent(new CustomEvent('selectionChange', { detail: { selected: selectedArray } }));
+  }
+
+  // Limpiar
+  function clearSelection() { selectUpTo(0); }
+
+  // Delegación de eventos en grid
+  tilesGrid.addEventListener('click', (e) => {
+    const tile = e.target.closest('.tile');
+    if (!tile) return;
+    const n = parseInt(tile.dataset.id, 10);
+    selectUpTo(n);
+  });
+  tilesGrid.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      const tile = e.target.closest('.tile');
+      if (!tile) return;
+      e.preventDefault();
+      selectUpTo(parseInt(tile.dataset.id, 10));
+    }
+  });
+
+  // Botones aplicar/limpiar
+  btnApply.addEventListener('click', () => selectUpTo(parseInt(input.value, 10)));
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); selectUpTo(parseInt(input.value, 10)); } });
+  btnClear.addEventListener('click', clearSelection);
+
+  // Recalcular tamaño de tiles (responsivo)
+  function recalcTileSizeAndDecor() {
+    const style = getComputedStyle(container);
+    const paddingLeft = parseFloat(style.paddingLeft || 0);
+    const paddingRight = parseFloat(style.paddingRight || 0);
+    const paddingTop = parseFloat(style.paddingTop || 0);
+    const paddingBottom = parseFloat(style.paddingBottom || 0);
+    const headerHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || 72;
+    const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tile-gap')) || 10;
+
+    const rect = container.getBoundingClientRect();
+    const availableWidth = rect.width - paddingLeft - paddingRight;
+    const availableHeight = rect.height - headerHeight - paddingTop - paddingBottom;
+
+    const totalGapWidth = gap * (COLS - 1);
+    const totalGapHeight = gap * (ROWS - 1);
+
+    const maxTileByWidth = Math.floor((availableWidth - totalGapWidth) / COLS);
+    const maxTileByHeight = Math.floor((availableHeight - totalGapHeight) / ROWS);
+
+    let tileSize = Math.max(16, Math.min(maxTileByWidth, maxTileByHeight));
+    document.documentElement.style.setProperty('--tile-size', tileSize + 'px');
+  }
+  window.addEventListener('resize', recalcTileSizeAndDecor);
+  const ro = new ResizeObserver(recalcTileSizeAndDecor);
+  ro.observe(container);
+  recalcTileSizeAndDecor();
+
+  // --- Cálculo BMR/TDEE ---
+  function computeDailyCaloriesFromPersonal() {
+    const age = personal.edad;
+    const weight = personal.peso;
+    const height = personal.altura;
+    if (age == null || weight == null || height == null) {
+      dailyCalories = null;
+      circleInfo.textContent = 'Introduce edad, peso y altura';
+      return null;
+    }
+    const h_cm = height * 100;
+    const bmrMale = 10 * weight + 6.25 * h_cm - 5 * age + 5;
+    const bmrFemale = 10 * weight + 6.25 * h_cm - 5 * age - 161;
+    let bmr;
+    if (personal.genero === 'masculino') bmr = bmrMale;
+    else if (personal.genero === 'femenino') bmr = bmrFemale;
+    else bmr = (bmrMale + bmrFemale) / 2;
+
+    // aplicar factor de actividad seleccionado (si existe), si no, usar baseActivityFactor
+    const activityFactor = selectedActivityFactor || baseActivityFactor || 1.0;
+    dailyCalories = Math.round(bmr * activityFactor);
+    circleInfo.textContent = `Referencia diaria: ${dailyCalories} kcal (Actividad: ${activityFactor.toFixed(2)})`;
+    return dailyCalories;
+  }
+
+  // Actualiza métricas y porcentaje según selección
+  function updateMetricsForSelection(n) {
+    const calories = PER.calories * n;
+    const protein = PER.protein_g * n;
+    const carbs = PER.carbs_g * n;
+    const fat = PER.fat_g * n;
+
+    rProtein.textContent = protein.toFixed(2) + ' g';
+    rCarbs.textContent = carbs.toFixed(2) + ' g';
+    rFat.textContent = fat.toFixed(2) + ' g';
+    rCalories.textContent = Math.round(calories) + ' kcal';
+
+    const dc = computeDailyCaloriesFromPersonal();
+    let pct = 0;
+    if (dc && dc > 0) pct = Math.round((calories / dc) * 100);
+    else pct = 0;
+    setRightCircle(pct);
+  }
+
+  // Ajusta el círculo (permite >100% visualmente en texto; la barra SVG se llena hasta 100%)
+  function setRightCircle(percent) {
+    const p = Math.max(0, Math.round(Number(percent) || 0));
+    const r = 44;
+    const circumference = 2 * Math.PI * r;
+    const offset = circumference * (1 - Math.min(p, 100) / 100);
+    progressRing.style.strokeDasharray = circumference.toFixed(2);
+    progressRing.style.strokeDashoffset = offset.toFixed(2);
+    circlePercent.textContent = p + '%';
+    progressRing.setAttribute('aria-valuenow', String(p));
+  }
+
+  // Exponer públicamente
+  window.setRightCircle = setRightCircle;
+  window.updateRightMini = function(index, label, value) {
+    if (index < 1 || index > 4) return;
+    const el = document.getElementById('rmini-' + index);
+    if (!el) return;
+    const lbl = el.querySelector('.label');
+    const val = el.querySelector('.value');
+    if (lbl && label !== undefined) lbl.textContent = label;
+    if (val && value !== undefined) val.textContent = value;
+  };
+
+  // --- Sincronización inputs personales ---
+  function syncPersonalFromInputs() {
+    const edadVal = inputEdad.value === '' ? null : Math.max(0, Math.min(150, Math.floor(Number(inputEdad.value) || 0)));
+    const pesoVal = inputPeso.value === '' ? null : Math.max(0, Math.min(500, Number(inputPeso.value)));
+    const generoVal = inputGenero.value || '';
+    const alturaVal = inputAltura.value === '' ? null : Math.max(0, Math.min(3, Number(inputAltura.value)));
+    const actividadVal = inputActividad.value || '';
+
+    personal.edad = edadVal;
+    personal.peso = pesoVal;
+    personal.genero = generoVal;
+    personal.altura = alturaVal;
+
+    selectedActivityFactor = ACTIVITY_FACTORS[actividadVal] || null;
+
+    computeDailyCaloriesFromPersonal();
+    const n = Number(input.value) || 0;
+    updateMetricsForSelection(n);
+    window.dispatchEvent(new CustomEvent('personalChange', { detail: { personal: { ...personal }, activity: actividadVal } }));
+  }
+
+  [inputEdad, inputPeso, inputGenero, inputAltura, inputActividad].forEach(el => {
+    el.addEventListener('change', () => {
+      if (el === inputEdad) {
+        if (el.value === '') el.value = '';
+        else el.value = String(Math.max(0, Math.min(150, Math.floor(Number(el.value) || 0))));
+      }
+      if (el === inputPeso) {
+        if (el.value === '') el.value = '';
+        else el.value = String(Number(el.value).toFixed(1));
+      }
+      if (el === inputAltura) {
+        if (el.value === '') el.value = '';
+        else el.value = String(Number(el.value).toFixed(2));
+      }
+      syncPersonalFromInputs();
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); el.blur(); el.dispatchEvent(new Event('change', { bubbles: true })); }
+    });
+  });
+
+  // --- Top intensity (Cuadrado de Arriba) ---
+  const intensityButtons = Array.from(document.querySelectorAll('.intensity-btn'));
+
+  function setTopIntensity(level, emit = true) {
+    if (level && intensityLevel === level) {
+      intensityButtons.forEach(b => b.setAttribute('aria-checked','false'));
+      intensityLevel = null;
+      if (emit) window.dispatchEvent(new CustomEvent('intensityChange', { detail: { level: null, pct: null } }));
+      clearSelection();
+      updateMetricsForSelection(0);
+      return null;
+    }
+    if (!level) {
+      intensityButtons.forEach(b => b.setAttribute('aria-checked','false'));
+      intensityLevel = null;
+      if (emit) window.dispatchEvent(new CustomEvent('intensityChange', { detail: { level: null, pct: null } }));
+      clearSelection();
+      updateMetricsForSelection(0);
+      return null;
+    }
+    if (!INTENSITY_PCT.hasOwnProperty(level)) {
+      console.warn('Nivel desconocido:', level);
+      return null;
+    }
+    intensityButtons.forEach(b => b.setAttribute('aria-checked', b.dataset.level === level ? 'true' : 'false'));
+    intensityLevel = level;
+    if (emit) window.dispatchEvent(new CustomEvent('intensityChange', { detail: { level: intensityLevel, pct: INTENSITY_PCT[intensityLevel] } }));
+
+    const dc = computeDailyCaloriesFromPersonal();
+    if (!dc || dc <= 0) {
+      circleInfo.textContent = 'Introduce edad, peso, altura y actividad para aplicar intensidad';
+      clearSelection();
+      updateMetricsForSelection(0);
+      return intensityLevel;
+    }
+
+    const pct = INTENSITY_PCT[intensityLevel];
+    const targetCalories = (pct / 100) * dc;
+    let squares = Math.round(targetCalories / PER.calories);
+    squares = Math.max(0, Math.min(ROWS * COLS, squares));
+    selectUpTo(squares);
+    updateMetricsForSelection(squares);
+    return intensityLevel;
+  }
+
+  intensityButtons.forEach((btn, idx) => {
+    btn.addEventListener('click', () => setTopIntensity(btn.dataset.level));
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTopIntensity(btn.dataset.level); }
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); const next = intensityButtons[(idx + 1) % intensityButtons.length]; next.focus(); setTopIntensity(next.dataset.level); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); const prev = intensityButtons[(idx - 1 + intensityButtons.length) % intensityButtons.length]; prev.focus(); setTopIntensity(prev.dataset.level); }
+    });
+  });
+
+  window.setTopIntensity = setTopIntensity;
+  window.getTopIntensity = function() { return { level: intensityLevel, pct: intensityLevel ? INTENSITY_PCT[intensityLevel] : null }; };
+
+  // --- Generalizar: promedios por edad y género ---
+  const AVG_TABLE = {
+    masculino: [
+      { ageMin: 0, ageMax: 17, weight: 55, height: 1.65 },
+      { ageMin: 18, ageMax: 29, weight: 72, height: 1.75 },
+      { ageMin: 30, ageMax: 39, weight: 78, height: 1.75 },
+      { ageMin: 40, ageMax: 49, weight: 82, height: 1.74 },
+      { ageMin: 50, ageMax: 59, weight: 80, height: 1.73 },
+      { ageMin: 60, ageMax: 120, weight: 76, height: 1.70 }
+    ],
+    femenino: [
+      { ageMin: 0, ageMax: 17, weight: 50, height: 1.55 },
+      { ageMin: 18, ageMax: 29, weight: 62, height: 1.63 },
+      { ageMin: 30, ageMax: 39, weight: 66, height: 1.63 },
+      { ageMin: 40, ageMax: 49, weight: 70, height: 1.62 },
+      { ageMin: 50, ageMax: 59, weight: 68, height: 1.61 },
+      { ageMin: 60, ageMax: 120, weight: 64, height: 1.60 }
+    ]
+  };
+
+  function lookupAverage(age, gender) {
+    if (age == null || isNaN(age)) return null;
+    const g = (gender === 'masculino' || gender === 'femenino') ? gender : null;
+    if (g) {
+      const table = AVG_TABLE[g];
+      for (const row of table) {
+        if (age >= row.ageMin && age <= row.ageMax) return { weight: row.weight, height: row.height };
+      }
+    } else {
+      const m = lookupAverage(age, 'masculino');
+      const f = lookupAverage(age, 'femenino');
+      if (m && f) return { weight: (m.weight + f.weight) / 2, height: (m.height + f.height) / 2 };
+    }
+    return null;
+  }
+
+  // Acción del botón Generalizar
+  btnGeneralize.addEventListener('click', () => {
+    const age = inputEdad.value === '' ? null : Math.max(0, Math.min(150, Math.floor(Number(inputEdad.value) || 0)));
+    const gender = inputGenero.value || '';
+    if (age == null) {
+      circleInfo.textContent = 'Introduce una edad válida antes de generalizar';
+      inputEdad.focus();
+      return;
+    }
+    const avg = lookupAverage(age, gender);
+    if (!avg) {
+      circleInfo.textContent = 'No se pudo obtener promedio para esos datos';
+      return;
+    }
+    inputPeso.value = String(Number(avg.weight).toFixed(1));
+    inputAltura.value = String(Number(avg.height).toFixed(2));
+    inputPeso.dispatchEvent(new Event('change', { bubbles: true }));
+    inputAltura.dispatchEvent(new Event('change', { bubbles: true }));
+    circleInfo.textContent = `Generalizado: ${avg.weight.toFixed(1)} kg, ${avg.height.toFixed(2)} m`;
+    if (intensityLevel) setTopIntensity(intensityLevel, true);
+  });
+
+  // --- Exponer y permitir cambiar actividad desde fuera ---
+  window.setActivityLevel = function(level) {
+    if (!level) {
+      inputActividad.value = '';
+      selectedActivityFactor = null;
+    } else if (ACTIVITY_FACTORS.hasOwnProperty(level)) {
+      inputActividad.value = level;
+      selectedActivityFactor = ACTIVITY_FACTORS[level];
+    } else {
+      console.warn('Nivel de actividad desconocido:', level);
+      return;
+    }
+    syncPersonalFromInputs();
+  };
+  window.getActivityLevel = function() {
+    const val = inputActividad.value || null;
+    return { level: val, factor: val ? ACTIVITY_FACTORS[val] : null };
+  };
+
+  // Escuchar selectionChange para actualizar métricas
+  window.addEventListener('selectionChange', (ev) => {
+    const selected = ev.detail.selected || [];
+    const n = selected.length;
+    updateMetricsForSelection(n);
+  });
+
+  // Inicializaciones
+  updateMetricsForSelection(0);
+  setRightCircle(0);
+
+})();
+</script>
+</body>
+</html>
